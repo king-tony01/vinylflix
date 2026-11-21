@@ -33,7 +33,7 @@ export class StreamResolverService {
     baseUrl = '',
     platform: 'web' | 'app' = 'app'
   ): Promise<ResolvedStream[]> {
-    const isTv = isSeries || (season !== undefined && episode !== undefined);
+    const isTv = isSeries;
     const s = season ?? 1;
     const ep = episode ?? 1;
 

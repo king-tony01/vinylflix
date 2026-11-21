@@ -74,9 +74,9 @@ export class MovieController {
   public static async getStreams(req: Request, res: Response, next: NextFunction) {
     try {
       const tmdbId = req.params.tmdbId as string;
-      const season = req.query.season ? parseInt(req.query.season as string, 10) : undefined;
-      const episode = req.query.episode ? parseInt(req.query.episode as string, 10) : undefined;
-      const isSeries = req.query.isSeries === 'true' || (season !== undefined && episode !== undefined);
+      const isSeries = req.query.isSeries === 'true';
+      const season = isSeries && req.query.season ? parseInt(req.query.season as string, 10) : undefined;
+      const episode = isSeries && req.query.episode ? parseInt(req.query.episode as string, 10) : undefined;
 
       const protocol = req.protocol;
       const host = req.get('host') || 'localhost:4000';

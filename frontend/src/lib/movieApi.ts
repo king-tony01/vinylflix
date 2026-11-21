@@ -79,9 +79,11 @@ export async function fetchMovieStreams(
   isSeries = false
 ): Promise<StreamSource[]> {
   const params = new URLSearchParams();
-  if (season !== undefined) params.set('season', String(season));
-  if (episode !== undefined) params.set('episode', String(episode));
-  if (isSeries) params.set('isSeries', 'true');
+  if (isSeries) {
+    params.set('isSeries', 'true');
+    if (season !== undefined) params.set('season', String(season));
+    if (episode !== undefined) params.set('episode', String(episode));
+  }
   params.set('platform', 'web');
 
   const res = await apiRequest<StreamSource[]>(`/movies/${tmdbId}/streams?${params.toString()}`);

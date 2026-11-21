@@ -134,7 +134,12 @@ export const WatchPage: React.FC = () => {
     setStreamError(null);
     setSelectedStreamIndex(0);
 
-    fetchMovieStreams(tmdbId, currentSeason, currentEpisode, isSeries)
+    fetchMovieStreams(
+      tmdbId,
+      isSeries ? currentSeason : undefined,
+      isSeries ? currentEpisode : undefined,
+      isSeries
+    )
       .then((sources) => {
         if (!isMounted) return;
         setStreams(sources);
@@ -407,7 +412,12 @@ export const WatchPage: React.FC = () => {
                   onClick={() => {
                     setLoadingStreams(true);
                     setStreamError(null);
-                    fetchMovieStreams(tmdbId || '', currentSeason, currentEpisode, isSeries)
+                    fetchMovieStreams(
+                      tmdbId || '',
+                      isSeries ? currentSeason : undefined,
+                      isSeries ? currentEpisode : undefined,
+                      isSeries
+                    )
                       .then((s) => setStreams(s))
                       .finally(() => setLoadingStreams(false));
                   }}
