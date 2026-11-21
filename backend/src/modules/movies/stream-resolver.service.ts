@@ -30,13 +30,14 @@ export class StreamResolverService {
     season?: number,
     episode?: number,
     isSeries = false,
-    baseUrl = ''
+    baseUrl = '',
+    platform: 'web' | 'app' = 'app'
   ): Promise<ResolvedStream[]> {
     const isTv = isSeries || (season !== undefined && episode !== undefined);
     const s = season ?? 1;
     const ep = episode ?? 1;
 
-    const streams: ResolvedStream[] = [];
+    const directStreams: ResolvedStream[] = [];
 
     // 1. Direct high-speed stream resolution (pure native ExoPlayer, zero ads)
     try {
@@ -79,8 +80,8 @@ export class StreamResolverService {
           for (const q of order) {
             if (qualities[q] && qualities[q].url) {
               const label = q === '1080' ? '1080p Full HD' : `${q}p`;
-              streams.push({
-                serverName: `Server ${streams.length + 1} (${label})`,
+              directStreams.push({
+                serverName: `Server (${label})`,
                 quality: label,
                 url: qualities[q].url,
                 playerType: 'direct',
@@ -97,7 +98,7 @@ export class StreamResolverService {
     }
 
     // 2. Fallback direct HLS extraction via Videasy if Vidlink returned no direct streams
-    if (streams.length === 0) {
+    if (directStreams.length === 0) {
       try {
         const seedRes: any = await fetch(
           `https://api.wecollege.net/seed?mediaId=${encodeURIComponent(tmdbId)}`,
@@ -136,8 +137,8 @@ export class StreamResolverService {
               const res = decRes.result;
               if (Array.isArray(res.sources) && res.sources.length > 0) {
                 for (const src of res.sources) {
-                  streams.push({
-                    serverName: `Server ${streams.length + 1} (${src.quality})`,
+                  directStreams.push({
+                    serverName: `Server (${src.quality})`,
                     quality: src.quality,
                     url: src.url,
                     playerType: 'direct',
@@ -150,8 +151,8 @@ export class StreamResolverService {
                   });
                 }
               } else if (res.playlist) {
-                streams.push({
-                  serverName: `Server ${streams.length + 1} (Adaptive HD)`,
+                directStreams.push({
+                  serverName: `Server (Adaptive HD)`,
                   quality: 'Adaptive HD',
                   url: res.playlist,
                   playerType: 'direct',
@@ -171,58 +172,107 @@ export class StreamResolverService {
       }
     }
 
-    // 3. Fallback verified multi-mirror embed sources (VidLink, VidSrc.pm, VidSrc.to, 2embed)
-    const directSources: Array<{
+    // Active, verified embed mirrors
+    const embedSources: Array<{
       name: string;
       quality: string;
       url: string;
       referer?: string;
     }> = [
       {
-        name: `Server ${streams.length + 1} (Mirror Auto)`,
-        quality: '1080p Mirror',
+        name: 'VidLink (Auto 1080p)',
+        quality: '1080p Auto',
         url: isTv
           ? `https://vidlink.pro/tv/${tmdbId}/${s}/${ep}?autoplay=true`
           : `https://vidlink.pro/movie/${tmdbId}?autoplay=true`,
         referer: 'https://vidlink.pro/',
       },
       {
-        name: `Server ${streams.length + 2} (Mirror HD)`,
+        name: 'VidSrc Pro (Fast)',
         quality: '1080p HD',
         url: isTv
-          ? `https://vidsrc.pm/embed/tv/${tmdbId}/${s}/${ep}`
-          : `https://vidsrc.pm/embed/movie/${tmdbId}`,
-        referer: 'https://vidsrc.pm/',
+          ? `https://vidsrc.me/embed/tv?tmdb=${tmdbId}&season=${s}&episode=${ep}`
+          : `https://vidsrc.me/embed/movie?tmdb=${tmdbId}`,
+        referer: 'https://vidsrc.me/',
       },
       {
-        name: `Server ${streams.length + 3} (Mirror Backup)`,
+        name: '2Embed (HD)',
         quality: '1080p Backup',
-        url: isTv
-          ? `https://vidsrc.to/embed/tv/${tmdbId}/${s}/${ep}`
-          : `https://vidsrc.to/embed/movie/${tmdbId}`,
-        referer: 'https://vidsrc.to/',
-      },
-      {
-        name: `Server ${streams.length + 4} (Adaptive Backup)`,
-        quality: 'Adaptive Backup',
         url: isTv
           ? `https://2embed.skin/embedtv/${tmdbId}&s=${s}&e=${ep}`
           : `https://2embed.skin/embed/${tmdbId}`,
         referer: 'https://2embed.skin/',
       },
+      {
+        name: 'VidSrc CC (Mirror)',
+        quality: '1080p Mirror',
+        url: isTv
+          ? `https://vidsrc.cc/v2/embed/tv/${tmdbId}/${s}/${ep}`
+          : `https://vidsrc.cc/v2/embed/movie/${tmdbId}`,
+        referer: 'https://vidsrc.cc/',
+      },
     ];
 
-    for (const src of directSources) {
-      streams.push({
-        serverName: src.name,
-        quality: src.quality,
-        url: src.url,
-        playerType: 'embed',
-        headers: {
-          'User-Agent': this.userAgent,
-          ...(src.referer ? { Referer: src.referer } : {}),
-        },
-      });
+    const streams: ResolvedStream[] = [];
+
+    if (platform === 'web') {
+      // ON WEB: Embed players in <iframe> run seamlessly, bypass CORS/hotlink restrictions,
+      // and provide full adaptive streaming and subtitle selection in the browser.
+      for (const embed of embedSources) {
+        streams.push({
+          serverName: `Server ${streams.length + 1} (${embed.name})`,
+          quality: embed.quality,
+          url: embed.url,
+          playerType: 'embed',
+          headers: {
+            'User-Agent': this.userAgent,
+            ...(embed.referer ? { Referer: embed.referer } : {}),
+          },
+        });
+      }
+
+      // Also append direct streams routed through our backend stream-proxy with ExoPlayer UA
+      for (const direct of directStreams) {
+        const proxiedUrl = baseUrl
+          ? `${baseUrl}/api/v1/movies/stream-proxy?url=${encodeURIComponent(direct.url)}`
+          : `/api/v1/movies/stream-proxy?url=${encodeURIComponent(direct.url)}`;
+        streams.push({
+          serverName: `Server ${streams.length + 1} (${direct.quality} Direct Proxied)`,
+          quality: direct.quality,
+          url: proxiedUrl,
+          playerType: 'direct',
+          isDirectHls: direct.isDirectHls,
+          headers: direct.headers,
+          subtitles: direct.subtitles,
+        });
+      }
+    } else {
+      // ON MOBILE APP (Flutter/ExoPlayer): Native ExoPlayer plays direct streams cleanly
+      for (const direct of directStreams) {
+        streams.push({
+          serverName: `Server ${streams.length + 1} (${direct.quality})`,
+          quality: direct.quality,
+          url: direct.url,
+          playerType: 'direct',
+          isDirectHls: direct.isDirectHls,
+          headers: direct.headers,
+          subtitles: direct.subtitles,
+        });
+      }
+
+      // Append embed mirrors as backup fallbacks
+      for (const embed of embedSources) {
+        streams.push({
+          serverName: `Server ${streams.length + 1} (${embed.name})`,
+          quality: embed.quality,
+          url: embed.url,
+          playerType: 'embed',
+          headers: {
+            'User-Agent': this.userAgent,
+            ...(embed.referer ? { Referer: embed.referer } : {}),
+          },
+        });
+      }
     }
 
     return streams;
@@ -239,10 +289,11 @@ export class StreamResolverService {
     res: Response
   ): Promise<void> {
     try {
+      const isHakuna = targetUrl.includes('hakunaymatata.com');
       const headers: Record<string, string> = {
-        'User-Agent': this.userAgent,
+        'User-Agent': isHakuna ? 'ExoPlayerLib/2.19.1' : this.userAgent,
         Accept: '*/*',
-        ...(referer ? { Referer: referer, Origin: new URL(referer).origin } : {}),
+        ...(!isHakuna && referer ? { Referer: referer, Origin: new URL(referer).origin } : {}),
         ...(range ? { Range: range } : {}),
       };
 
@@ -273,6 +324,9 @@ export class StreamResolverService {
         res.setHeader('Accept-Ranges', upstream.headers.get('accept-ranges')!);
       }
       res.setHeader('Access-Control-Allow-Origin', '*');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
+      res.setHeader('Access-Control-Allow-Headers', 'Range, Content-Type, Accept');
+      res.setHeader('Access-Control-Expose-Headers', 'Content-Range, Content-Length, Accept-Ranges');
       res.setHeader('Content-Type', contentType);
       res.status(upstream.status);
 

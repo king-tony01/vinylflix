@@ -390,17 +390,32 @@ export const WatchPage: React.FC = () => {
               <AlertCircle className="w-12 h-12 text-rose-500 mb-3" />
               <h3 className="text-base font-bold text-white mb-1">Playback Encountered an Issue</h3>
               <p className="text-xs text-slate-400 max-w-md mb-4">{streamError}</p>
-              <button
-                onClick={() => {
-                  setLoadingStreams(true);
-                  fetchMovieStreams(tmdbId || '', currentSeason, currentEpisode, isSeries)
-                    .then((s) => setStreams(s))
-                    .finally(() => setLoadingStreams(false));
-                }}
-                className="px-4 py-2 rounded-xl bg-pink-600 hover:bg-pink-500 text-white text-xs font-bold flex items-center gap-2"
-              >
-                <RefreshCw className="w-3.5 h-3.5" /> Retry Streams
-              </button>
+              <div className="flex flex-wrap items-center justify-center gap-3">
+                {streams.length > 1 && (
+                  <button
+                    onClick={() => {
+                      const nextIdx = (selectedStreamIndex + 1) % streams.length;
+                      setSelectedStreamIndex(nextIdx);
+                      setStreamError(null);
+                    }}
+                    className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#FF0091] to-[#360099] text-white text-xs font-bold flex items-center gap-2 shadow-lg hover:opacity-95"
+                  >
+                    <Server className="w-3.5 h-3.5" /> Switch Server
+                  </button>
+                )}
+                <button
+                  onClick={() => {
+                    setLoadingStreams(true);
+                    setStreamError(null);
+                    fetchMovieStreams(tmdbId || '', currentSeason, currentEpisode, isSeries)
+                      .then((s) => setStreams(s))
+                      .finally(() => setLoadingStreams(false));
+                  }}
+                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-2 border border-slate-700"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" /> Retry
+                </button>
+              </div>
             </div>
           ) : activeStream?.playerType === 'direct' ? (
             /* DIRECT HTML5 VIDEO PLAYER WITH CUSTOM ENGINE & SUBTITLES */
@@ -415,6 +430,17 @@ export const WatchPage: React.FC = () => {
                 onTimeUpdate={handleTimeUpdate}
                 onLoadedMetadata={() => {
                   if (videoRef.current) setDuration(videoRef.current.duration);
+                }}
+                onError={(e) => {
+                  console.warn('[WatchPage] Direct video stream failed to play:', e);
+                  // Auto fallback to first embed server if direct stream fails
+                  const embedIdx = streams.findIndex((s) => s.playerType === 'embed');
+                  if (embedIdx !== -1 && embedIdx !== selectedStreamIndex) {
+                    console.log(`[WatchPage] Auto-switching to working embed server: ${streams[embedIdx].serverName}`);
+                    setSelectedStreamIndex(embedIdx);
+                  } else {
+                    setStreamError('This stream source is currently unavailable. Please switch to another server.');
+                  }
                 }}
                 autoPlay
                 playsInline
@@ -622,11 +648,11 @@ export const WatchPage: React.FC = () => {
             <div className="relative w-full h-full bg-black">
               {activeStream ? (
                 <iframe
-                  key={activeStream.url}
+                  key={`${activeStream.url}-${currentSeason}-${currentEpisode}`}
                   src={activeStream.url}
                   title="Stream Player"
                   className="w-full h-full border-0"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
                   allowFullScreen
                 />
               ) : null}

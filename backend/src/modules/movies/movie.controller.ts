@@ -82,7 +82,12 @@ export class MovieController {
       const host = req.get('host') || 'localhost:4000';
       const baseUrl = `${protocol}://${host}`;
 
-      const data = await StreamResolverService.resolveBestStreams(tmdbId, season, episode, isSeries, baseUrl);
+      const rawPlatform = (req.query.platform as string) || '';
+      const ua = req.get('user-agent') || '';
+      const isMobileApp = rawPlatform === 'app' || ua.includes('Dart') || ua.includes('ExoPlayer') || ua.includes('okhttp');
+      const platform: 'web' | 'app' = isMobileApp ? 'app' : 'web';
+
+      const data = await StreamResolverService.resolveBestStreams(tmdbId, season, episode, isSeries, baseUrl, platform);
       res.json({ success: true, data });
     } catch (error) {
       next(error);

@@ -82,6 +82,7 @@ export async function fetchMovieStreams(
   if (season !== undefined) params.set('season', String(season));
   if (episode !== undefined) params.set('episode', String(episode));
   if (isSeries) params.set('isSeries', 'true');
+  params.set('platform', 'web');
 
   const res = await apiRequest<StreamSource[]>(`/movies/${tmdbId}/streams?${params.toString()}`);
   if (res.success && Array.isArray(res.data) && res.data.length > 0) {
@@ -101,19 +102,27 @@ export async function fetchMovieStreams(
       playerType: 'embed',
     },
     {
-      serverName: 'Server 2 (VidSrc HD)',
+      serverName: 'Server 2 (VidSrc Pro)',
       quality: '1080p HD',
       url: isSeries
-        ? `https://vidsrc.pm/embed/tv/${tmdbId}/${s}/${ep}`
-        : `https://vidsrc.pm/embed/movie/${tmdbId}`,
+        ? `https://vidsrc.me/embed/tv?tmdb=${tmdbId}&season=${s}&episode=${ep}`
+        : `https://vidsrc.me/embed/movie?tmdb=${tmdbId}`,
       playerType: 'embed',
     },
     {
-      serverName: 'Server 3 (VidSrc Mirror)',
+      serverName: 'Server 3 (2Embed HD)',
+      quality: '1080p Backup',
+      url: isSeries
+        ? `https://2embed.skin/embedtv/${tmdbId}&s=${s}&e=${ep}`
+        : `https://2embed.skin/embed/${tmdbId}`,
+      playerType: 'embed',
+    },
+    {
+      serverName: 'Server 4 (VidSrc CC)',
       quality: '1080p Mirror',
       url: isSeries
-        ? `https://vidsrc.to/embed/tv/${tmdbId}/${s}/${ep}`
-        : `https://vidsrc.to/embed/movie/${tmdbId}`,
+        ? `https://vidsrc.cc/v2/embed/tv/${tmdbId}/${s}/${ep}`
+        : `https://vidsrc.cc/v2/embed/movie/${tmdbId}`,
       playerType: 'embed',
     },
   ];
