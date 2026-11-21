@@ -472,3 +472,47 @@ model DeviceToken {
   @@index([userId])
   @@index([token])
 }
+
+model CrashReport {
+  id              String   @id @default(uuid())
+  userId          String?
+  appVersion      String   @default("1.0.0")
+  buildNumber     String   @default("1")
+  platform        String   @default("android") // android, ios, web
+  osVersion       String?
+  deviceModel     String?
+  title           String
+  reason          String
+  location        String   // e.g. "StreamPlayerPage._initDirectPlayer"
+  action          String   // What the user was trying to do, e.g. "Playing movie 'Inception'"
+  stackTrace      String?
+  severity        String   @default("ERROR") // FATAL, ERROR, WARNING
+  metadataJson    String?  // Extra diagnostic JSON: memory, battery, network state, etc.
+  resolved        Boolean  @default(false)
+  resolvedNote    String?
+  createdAt       DateTime @default(now())
+
+  @@index([userId])
+  @@index([severity])
+  @@index([platform])
+  @@index([resolved])
+  @@index([createdAt])
+}
+
+model AppRelease {
+  id            String   @id @default(uuid())
+  version       String
+  buildNumber   Int
+  platform      String   @default("android") // android, ios
+  fileName      String
+  fileSizeBytes Int      @default(0)
+  releaseNotes  String?
+  isLatest      Boolean  @default(false)
+  downloadCount Int      @default(0)
+  uploadedById  String?
+  createdAt     DateTime @default(now())
+
+  @@unique([version, platform])
+  @@index([platform, isLatest])
+  @@index([createdAt])
+}

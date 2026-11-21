@@ -14,10 +14,17 @@ import {
   Gift,
   MessageCircleQuestion,
 } from "lucide-react";
+import { useApkDownload } from "../context/ApkDownloadContext";
 
-export const Navbar: React.FC = () => {
+interface NavbarProps {
+  onOpenDownload?: () => void;
+}
+
+export const Navbar: React.FC<NavbarProps> = ({ onOpenDownload }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const { openApkModal } = useApkDownload();
+  const handleDownload = onOpenDownload || openApkModal;
 
   useEffect(() => {
     const handleScroll = () => {
@@ -87,6 +94,13 @@ export const Navbar: React.FC = () => {
 
         {/* CTA Actions */}
         <div className="hidden md:flex items-center gap-3">
+          <button
+            onClick={handleDownload}
+            className="px-4 py-2 rounded-full text-xs font-semibold text-slate-200 hover:text-white bg-white/5 hover:bg-white/10 border border-[#FF0091]/50 transition-all flex items-center gap-1.5 shadow-sm"
+          >
+            <Smartphone className="w-3.5 h-3.5 text-[#FF0091]" />
+            <span>Get App</span>
+          </button>
           <a
             href="https://app.vinylflix.com/login"
             className="px-5 py-2.5 rounded-full text-xs font-medium text-slate-200 hover:text-white hover:bg-white/5 border border-[#2a0054] transition-all"
@@ -159,6 +173,16 @@ export const Navbar: React.FC = () => {
           </div>
 
           <div className="pt-4 border-t border-[#2a0054] flex flex-col gap-3">
+            <button
+              onClick={() => {
+                setMobileOpen(false);
+                handleDownload();
+              }}
+              className="w-full py-3 rounded-xl text-center text-sm font-bold text-white bg-white/5 border border-[#FF0091]/60 flex items-center justify-center gap-2"
+            >
+              <Smartphone className="w-4 h-4 text-[#FF0091]" />
+              <span>Download Android App (APK)</span>
+            </button>
             <a
               href="https://app.vinylflix.com/login"
               className="w-full py-3 rounded-xl text-center text-sm font-medium text-slate-200 bg-[#14002e] border border-[#2a0054]"

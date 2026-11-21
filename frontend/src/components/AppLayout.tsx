@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.js';
 import { VinylflixLogo } from './VinylflixLogo.js';
+import { ApkDownloadModal } from './ApkDownloadModal.js';
 import {
   PlaySquare,
   Crown,
@@ -13,6 +14,8 @@ import {
   Lock,
   AlertCircle,
   Film,
+  Smartphone,
+  Download,
 } from 'lucide-react';
 
 interface AppLayoutProps {
@@ -22,6 +25,7 @@ interface AppLayoutProps {
 export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
   const { user, logout } = useAuth();
   const location = useLocation();
+  const [showApkModal, setShowApkModal] = useState(false);
   const isFeed = location.pathname === '/';
   const isMovies = location.pathname.startsWith('/movies');
   const isWatch = location.pathname.startsWith('/watch');
@@ -95,6 +99,25 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
               );
             })}
           </nav>
+
+          {/* Download App Banner Pill */}
+          <div className="pt-2">
+            <button
+              onClick={() => setShowApkModal(true)}
+              className="w-full p-3 rounded-2xl bg-gradient-to-r from-[#FF0091]/15 via-[#7928CA]/10 to-[#360099]/15 border border-[#FF0091]/30 hover:border-[#FF0091] transition-all flex items-center justify-between text-left group"
+            >
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-[#FF0091]/20 flex items-center justify-center text-[#FF0091] group-hover:scale-110 transition-transform">
+                  <Smartphone className="w-4 h-4" />
+                </div>
+                <div>
+                  <p className="text-xs font-bold text-white leading-tight">Android App</p>
+                  <p className="text-[10px] text-pink-300 font-medium">Offline Cinema • 19.5MB</p>
+                </div>
+              </div>
+              <Download className="w-4 h-4 text-[#FF0091] opacity-70 group-hover:opacity-100 transition-opacity" />
+            </button>
+          </div>
         </div>
 
         {/* Sidebar Footer: User Wallet & Profile */}
@@ -259,6 +282,9 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
           );
         })}
       </nav>
+
+      {/* APK Download & Installation Modal */}
+      <ApkDownloadModal isOpen={showApkModal} onClose={() => setShowApkModal(false)} />
     </div>
   );
 };

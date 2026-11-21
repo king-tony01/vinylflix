@@ -20,6 +20,8 @@ import withdrawalRoutes from './modules/withdrawals/withdrawal.routes.js';
 import adminRoutes from './modules/admin/admin.routes.js';
 import movieRoutes from './modules/movies/movie.routes.js';
 import notificationRoutes from './modules/notifications/notification.routes.js';
+import crashReportRoutes from './modules/crash-reports/crash-report.routes.js';
+import appReleaseRoutes from './modules/app-releases/app-release.routes.js';
 
 import { errorHandler } from './middleware/error.middleware.js';
 import { NotFoundError } from './utils/errors.js';
@@ -89,6 +91,9 @@ export function createApp() {
   app.use('/api/v1/admin', adminRoutes);
   app.use('/api/v1/movies', movieRoutes);
   app.use('/api/v1/notifications', notificationRoutes);
+  app.use('/api/v1/crash-reports', crashReportRoutes);
+  app.use('/api/v1/crashes', crashReportRoutes);
+  app.use('/api/v1/app', appReleaseRoutes);
 
   // 1. Serve Admin SPA build under /admin
   const adminDistPath = path.resolve(__dirname, '../../admin/dist');

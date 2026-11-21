@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { Navbar } from "../components/Navbar";
 import { Footer } from "../components/Footer";
+import { ApkDownloadProvider } from "../context/ApkDownloadContext";
 import { Poppins } from "next/font/google";
 
 const poppins = Poppins({
@@ -112,9 +113,11 @@ export default function RootLayout({
         />
       </head>
       <body className="bg-[#0a0017] text-slate-100 min-h-screen flex flex-col antialiased selection:bg-[#FF0091] selection:text-white">
-        <Navbar />
-        <main className="flex-1">{children}</main>
-        <Footer />
+        <ApkDownloadProvider>
+          <Navbar />
+          <main className="flex-1">{children}</main>
+          <Footer />
+        </ApkDownloadProvider>
       </body>
     </html>
   );

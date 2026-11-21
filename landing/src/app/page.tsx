@@ -22,6 +22,7 @@ import {
   Award,
   Check,
 } from "lucide-react";
+import { useApkDownload } from "../context/ApkDownloadContext";
 
 interface MovieData {
   id: string;
@@ -444,6 +445,7 @@ const TMDB_CATALOG_FALLBACK: MovieData[] = [
 ];
 
 export default function LandingPage() {
+  const { openApkModal } = useApkDownload();
   const [heroes, setHeroes] = useState<MovieData[]>(TMDB_HEROES_FALLBACK);
   const [catalog, setCatalog] = useState<MovieData[]>(TMDB_CATALOG_FALLBACK);
   const [heroIdx, setHeroIdx] = useState(0);
@@ -716,6 +718,13 @@ export default function LandingPage() {
                 <Play className="w-5 h-5 fill-current group-hover:scale-110 transition-transform" />
                 <span>Start Streaming Free</span>
               </a>
+              <button
+                onClick={openApkModal}
+                className="px-6 py-4 rounded-lg text-base font-bold text-white bg-white/10 hover:bg-white/15 backdrop-blur-xl border border-[#FF0091]/50 hover:border-[#FF0091] transition-all flex items-center justify-center gap-2.5 active:scale-95 max-[500px]:w-full"
+              >
+                <Download className="w-5 h-5 text-[#FF0091]" />
+                <span>Download App</span>
+              </button>
               <button
                 onClick={() => setActiveModalMovie(currentHero)}
                 className="px-7 py-4 rounded-lg text-base font-bold text-white hover:bg-black/70 backdrop-blur-xl border border-white/30 hover:border-pink-500/60 transition-all flex items-center justify-center gap-2.5 active:scale-95 max-[500px]:w-full"
@@ -1023,12 +1032,12 @@ export default function LandingPage() {
 
               {/* App download buttons */}
               <div className="pt-4 flex flex-wrap items-center gap-4">
-                <a
-                  href="https://app.vinylflix.com"
+                <button
+                  onClick={openApkModal}
                   className="px-6 py-3.5 rounded-lg bg-gradient-to-r from-[#FF0091] to-[#7928CA] text-white font-medium text-sm hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-2 max-[500px]:w-full"
                 >
                   <Download className="w-4 h-4" /> Download Mobile App (APK)
-                </a>
+                </button>
                 <a
                   href="https://app.vinylflix.com"
                   className="px-6 py-3.5 rounded-lg hover:bg-[#120029] border border-[#2a0054] text-slate-200 font-medium text-sm transition-all flex items-center justify-center gap-2 max-[500px]:w-full"

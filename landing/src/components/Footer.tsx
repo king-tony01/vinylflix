@@ -1,3 +1,5 @@
+"use client";
+
 import React from "react";
 import Link from "next/link";
 import { VinylflixLogo } from "./VinylflixLogo";
@@ -10,8 +12,10 @@ import {
   Tv,
   Heart,
 } from "lucide-react";
+import { useApkDownload } from "../context/ApkDownloadContext";
 
 export const Footer: React.FC = () => {
+  const { openApkModal } = useApkDownload();
   return (
     <footer className="bg-[#05000c] border-t border-[#2a0054]/80 text-slate-400 text-sm relative overflow-hidden">
       {/* Background glow */}
@@ -117,12 +121,12 @@ export const Footer: React.FC = () => {
             </h4>
             <ul className="space-y-2 text-xs">
               <li>
-                <a
-                  href="#devices"
-                  className="hover:text-white transition-colors"
+                <button
+                  onClick={openApkModal}
+                  className="hover:text-white transition-colors text-left"
                 >
                   Android Mobile App (APK)
-                </a>
+                </button>
               </li>
               <li>
                 <a
