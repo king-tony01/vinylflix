@@ -57,5 +57,4 @@ brain/
 scratch/
 .system_generated/
 
-# APK release binaries (served from backend/releases/, not tracked in git)
-backend/releases/*.apk
+
